@@ -1,0 +1,119 @@
+OpenAPI / Swagger Specification
+
+openapi: 3.0.0
+info:
+  title: Repforce Core Sync API
+  description: API for managing field sales activities, offline synchronization, and ERP bridging.
+  version: 1.0.0
+
+servers:
+  - url: https://api.repforce-clone.io/v1
+    description: Production server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+paths:
+  # --- AUTHENTICATION ---
+  /auth/login:
+    post:
+      summary: Authenticate user and bind device
+      responses:
+        '200':
+          description: Returns JWT and user profile
+  
+  # --- SYNC ENGINE (The most important part) ---
+  /sync/delta:
+    post:
+      summary: Upload local changes and download remote updates
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                last_sync_timestamp: { type: string, format: date-time }
+                changes:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DataChange'
+      responses:
+        '200':
+          description: Successful sync with conflict resolution results
+
+  # --- FIELD ACTIVITIES ---
+  /visits/check-in:
+    post:
+      summary: Record a rep check-in at a customer location
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id, lat, long]
+              properties:
+                customer_id: { type: string, format: uuid }
+                lat: { type: number }
+                long: { type: number }
+                timestamp: { type: string, format: date-time }
+  
+  # --- ERP / ORDERING ---
+  /orders:
+    post:
+      summary: Submit a new sales order
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+              
+components:
+  schemas:
+    DataChange:
+      type: object
+      properties:
+        table: { type: string, example: "customers" }
+        action: { type: string, enum: [INSERT, UPDATE, DELETE] }
+        data: { type: object }
+        client_timestamp: { type: string, format: date-time }
+
+    Order:
+      type: object
+      properties:
+        order_id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id: { type: string }
+              qty: { type: integer }
+              price: { type: number }
+
+
+How to use this file:
+Copy-Paste: Copy the code above into a text editor (like Notepad++ or VS Code).
+
+Save: Save it as repforce_api_v1_spec.yaml.
+
+Visualize: Go to Editor.Swagger.io and paste the content there. It will instantly transform this text into a clickable, interactive documentation site on the right side of the screen.
+
+Key Logic included:
+The /sync/delta Endpoint: Instead of a simple "Save" button, this uses a delta approach. The mobile app sends a list of changes (inserts/updates) that happened while the rep was offline.
+
+JWT Security: Every request (except login) requires a Bearer token. This is how the app identifies which rep is sending data.
+
+Device Binding: The /auth/login endpoint is designed to capture the unique hardware ID of the phone to prevent unauthorized users from hijacking an account.
+

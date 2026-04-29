@@ -1,0 +1,69 @@
+1. The "Stack" Configuration (Docker Compose)
+
+version: '3.8'
+
+services:
+  # The API Gateway & Logic Layer
+  api_backend:
+    image: repforce-clone/api:latest
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgres://user:pass@db:5432/repforce
+      - REDIS_URL=redis://cache:6379
+      - JWT_SECRET=${JWT_SECRET}
+      - ERP_SAGE_API_KEY=${SAGE_KEY}
+    depends_on:
+      - db
+      - cache
+
+  # The Primary Database (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+      - POSTGRES_DB=repforce
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # Redis for Real-time Session Tracking & Sync Queues
+  cache:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  db_data:
+
+
+2. Cloud Architecture Design (DevOps)
+For a production-grade deployment (e.g., on AWS), the AI would expect to see the following "internals":
+
+Load Balancer (AWS ALB): Distributes traffic across multiple "API Backend" instances. If one server crashes, the reps never notice.
+
+Managed Database (AWS RDS): Uses "Multi-AZ" (Availability Zones). This means the database is replicated in real-time to a second physical data center. If a fire hits one data center, your sales data is safe.
+
+S3 Buckets: Used to store "Proof of Work" images (shelf photos and signatures). These are served via CloudFront (a CDN) so images load instantly on the rep's phone.
+
+CI/CD Pipeline (GitHub Actions): 1.  Code Push: Developer pushes a fix.
+2.  Automated Test: The system runs the "Sync Logic" tests.
+3.  Deploy: If tests pass, it updates the Kubernetes cluster without taking the app offline (Zero-Downtime Deployment).
+
+3. Security Internals (DevOps Secret Management)
+You must never hardcode API keys for Sage or SAP.
+
+Requirement: Use AWS Secrets Manager or HashiCorp Vault.
+
+Function: When the api_backend starts, it "asks" the vault for the keys. This ensures that even if a developer sees the source code, they cannot see the production credentials.
+
+4. Monitoring & Quality Assurance (Testing Internals)
+To ensure the infrastructure stays healthy, the following "DevOps Agents" are required:
+
+Log Aggregation (ELK Stack): Collects every error from every rep's phone into one dashboard.
+
+Health Checks: A small script that pings the /health endpoint every 30 seconds. If the API doesn't respond, the load balancer automatically restarts it.

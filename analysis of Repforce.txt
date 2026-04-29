@@ -1,0 +1,56 @@
+1. Database Schema & Data Strategy
+Repforce requires a Hybrid Relational-Document architecture to handle structured sales data and unstructured field notes.
+
+Relational (SQL - e.g., PostgreSQL): For the "Source of Truth."
+
+Core Tables: Users, Organizations, Customers, Inventory_Items, Orders, Order_Lines.
+
+Tracking Tables: Visit_Logs (lat/long, timestamp), Route_Plans (sequence of stops), Check_In_Out.
+
+Local (Mobile-Side - e.g., SQLite/Room): A "mirror" database on the rep's phone.
+
+Requirements: Needs a delta-sync flag on every row to track what has been sent to the server since the last "Offline" session.
+
+Document (NoSQL - e.g., MongoDB): For storing "Digital Audit" data like photos of shelf displays or PDF invoices.
+
+2. Server & Backend Logic
+Architecture: Likely Microservices (Node.js or Go) deployed via Kubernetes (EKS/AKS) for scalability during peak morning hours when reps sync routes.
+
+Sync Logic: Uses a Message Queue (RabbitMQ/Kafka). When a rep submits 10 orders, they aren't written to the DB instantly; they are queued to prevent server crashes during high traffic.
+
+3. Infrastructure & DevOps (The "Stack")
+Hosting: AWS or Azure (specifically South Africa or EU regions to comply with POPIA/GDPR for sales data).
+
+CDN: Cloudfront or Cloudflare to serve large product images to mobile devices quickly.
+
+CI/CD: GitHub Actions or GitLab CI used for "Zero-Downtime" deployments, ensuring the app doesn't go down while reps are in the field.
+
+4. Authentication & Security Internals
+Identity: OAuth 2.0 / OpenID Connect. It likely supports SSO (Single Sign-On) for enterprise clients.
+
+Device Binding: The backend checks the Hardware ID or IMEI. If a user logs in from a new phone, it triggers an "Unauthorized Device" alert.
+
+Data Security: AES-256 encryption for data "at rest" on the mobile device (so if a phone is stolen, the customer list is safe).
+
+5. 3rd Party API Integrations
+This is the "brain" of the app. To function like Repforce, it must include:
+
+ERP Bridges: REST/SOAP connectors for Sage (X3/200/300), Xero, Syspro, and SAP Business One.
+
+Mapping: Google Maps Matrix API (for route optimization) and Mapbox (for offline map tiles).
+
+Communications: Twilio (for SMS order confirmations) or SendGrid (for PDF invoices).
+
+6. Business & Product Logic (The "Functions")
+The "Perfect Store" Logic: An algorithm that compares a photo of a shelf (via AI Image Recognition) against the "Planogram" requirement.
+
+Route Optimization: A Traveling Salesman Problem (TSP) solver that re-orders visits based on live traffic and "priority" customers.
+
+How to get the "Actual" data without ReqSpell
+If you want to see the real schema and API calls for a specific app you have access to:
+
+Network Sniffing: Use Fiddler Everywhere or Charles Proxy. Point your phone's Wi-Fi at your computer's proxy. You will see every JSON packet the app sends. This reveals the exact API endpoints (e.g., POST /api/v2/checkin).
+
+Tech Stack Discovery: Use BuiltWith.com on the Repforce domain. It will show you their server headers, tracking pixels, and framework (likely React/Next.js).
+
+APK/IPA Analysis: If you have the Android file (.apk), you can upload it to app.oversecured.com or use JADX to decompile it. This will show you the Hardcoded API keys and Database structure defined in the code.
