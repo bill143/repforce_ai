@@ -62,21 +62,21 @@ def calculate_order_cadence(history):
 
 
 """
-How to Make This "Elite" (The Secrets)
+How to Make This Elite (The Secrets)
 
-To truly hit that top-tier rating, integrate these three advanced "layers" 
+To truly hit that top-tier rating, integrate these three advanced layers
 into the logic above:
 
-A. The "Amazon" Layer (Collaborative Filtering)
-   Don't just look at what the customer bought. Look at what stores like 
-   them bought. If "Store A" and "Store B" are both in high-income 
-   neighborhoods and buy Premium Coffee, but "Store C" (same neighborhood) 
+A. The Amazon Layer (Collaborative Filtering)
+   Don't just look at what the customer bought. Look at what stores like
+   them bought. If Store A and Store B are both in high-income
+   neighborhoods and buy Premium Coffee, but Store C (same neighborhood)
    doesn't, the NBA engine should flag a high-probability upsell.
 
 B. The Sentiment Layer
-   If your app allows reps to record voice notes, use an AI (like Google's 
+   If your app allows reps to record voice notes, use an AI (like Google's
    Cloud Natural Language) to scan those notes.
-   Logic: If the last three visit notes mention "complaint," "unhappy," or 
-   "competitor pricing," the NBA engine should automatically change the 
-   next action to "Manager Intervention Required" instead of "Ask for 
-   more money."
+   Logic: If the last three visit notes mention complaint, unhappy, or
+   competitor pricing, the NBA engine should automatically change the
+   next action to Manager Intervention Required instead of Ask for
+   more money.
