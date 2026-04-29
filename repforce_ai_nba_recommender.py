@@ -1,82 +1,76 @@
 """
-The "Next Best Action" Recommender Logic
-
-This script acts as the "Brain" that runs on your server. It evaluates 
-a customer's health and inventory needs before the rep even walks 
-through the door.
+RepForce AI - Next Best Action Recommender
+A Streamlit app that suggests the best next action for a sales rep
+visiting a given customer.
 """
 
 import datetime
+import streamlit as st
 
+# ---------- PAGE CONFIG ----------
+st.set_page_config(
+    page_title="RepForce AI",
+    page_icon="🎯",
+    layout="wide",
+)
 
-def generate_next_best_action(customer_id, user_id):
-    """
-    Analyzes customer data to provide a strategic recommendation.
-    """
-    # 1. FETCH DATA
-    history = DB.query("SELECT * FROM orders WHERE customer_id = ?", customer_id)
-    inventory = DB.query(
-        "SELECT * FROM products WHERE org_id = (SELECT org_id FROM customers WHERE id = ?)",
-        customer_id,
+# ---------- HEADER ----------
+st.title("🎯 RepForce AI")
+st.subheader("Next Best Action Recommender")
+st.caption("Your daily strategy feed for smarter customer visits.")
+
+st.divider()
+
+# ---------- SIDEBAR (NAVIGATION / INPUTS) ----------
+with st.sidebar:
+    st.header("Rep Inputs")
+    rep_name = st.text_input("Your name", value="Alex")
+    customer_id = st.selectbox(
+        "Select a customer",
+        options=["CUST-001 — Joe's Corner Store",
+                 "CUST-002 — Sunrise Market",
+                 "CUST-003 — Downtown Deli"],
     )
+    run_button = st.button("Generate Next Best Action", type="primary")
 
-    # 2. LOGIC: THE "GAP" ANALYSIS
-    # Calculate the average order interval (e.g., does this customer buy every 7 days?)
-    avg_interval = calculate_order_cadence(history)
-    days_since_last_order = (datetime.datetime.now() - history.last().created_at).days
-
-    # 3. LOGIC: PRODUCT PENETRATION
-    # Find products that similar customers buy, but THIS customer doesn't.
-    market_trends = DB.query(
-        "SELECT top_selling_skus FROM market_analytics WHERE region = ?",
-        customer.region,
-    )
-    missing_products = [p for p in market_trends if p not in history.unique_products]
-
-    # 4. DECISION TREE
-    if days_since_last_order > (avg_interval * 1.5):
+# ---------- MOCK LOGIC (placeholder for real DB calls) ----------
+def generate_next_best_action_demo(customer_id: str) -> dict:
+    """
+    Demo version that returns a fake recommendation so the UI works
+    before you wire in a real database.
+    """
+    if "001" in customer_id:
         return {
             "action_type": "RETENTION_RISK",
             "message": "Customer is overdue for an order. Offer a 'Welcome Back' 5% discount.",
             "priority": "HIGH",
         }
-
-    if len(missing_products) > 0:
+    if "002" in customer_id:
         return {
             "action_type": "UPSELL_OPPORTUNITY",
-            "message": f"Similar stores are seeing high volume in {missing_products[0]}. Suggest a trial pack.",
+            "message": "Similar stores are seeing high volume in Premium Coffee. Suggest a trial pack.",
             "priority": "MEDIUM",
         }
-
-    # Default Action
     return {
         "action_type": "STANDARD_VISIT",
         "message": "Stock check and relationship building.",
         "priority": "LOW",
     }
 
+# ---------- MAIN PANEL ----------
+if run_button:
+    rec = generate_next_best_action_demo(customer_id)
 
-def calculate_order_cadence(history):
-    # Logic to determine frequency of buying
-    pass
+    priority_colors = {"HIGH": "🔴", "MEDIUM": "🟡", "LOW": "🟢"}
+    icon = priority_colors.get(rec["priority"], "⚪")
 
+    st.success(f"Recommendation ready for {rep_name}!")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Action Type", rec["action_type"])
+    col2.metric("Priority", f"{icon} {rec['priority']}")
+    col3.metric("Customer", customer_id.split(" — ")[0])
 
-"""
-How to Make This Elite (The Secrets)
-
-To truly hit that top-tier rating, integrate these three advanced layers
-into the logic above:
-
-A. The Amazon Layer (Collaborative Filtering)
-   Don't just look at what the customer bought. Look at what stores like
-   them bought. If Store A and Store B are both in high-income
-   neighborhoods and buy Premium Coffee, but Store C (same neighborhood)
-   doesn't, the NBA engine should flag a high-probability upsell.
-
-B. The Sentiment Layer
-   If your app allows reps to record voice notes, use an AI (like Google's
-   Cloud Natural Language) to scan those notes.
-   Logic: If the last three visit notes mention complaint, unhappy, or
-   competitor pricing, the NBA engine should automatically change the
-   next action to Manager Intervention Required instead of Ask for
-   more money."""
+    st.info(f"**Suggested message:** {rec['message']}")
+    st.caption(f"Generated at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+else:
+    st.write("👈 Pick a customer in the sidebar and click **Generate Next Best Action** to see a recommendation.")
