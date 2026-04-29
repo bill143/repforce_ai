@@ -79,4 +79,4 @@ B. The Sentiment Layer
    Logic: If the last three visit notes mention complaint, unhappy, or
    competitor pricing, the NBA engine should automatically change the
    next action to Manager Intervention Required instead of Ask for
-   more money.
+   more money."""
